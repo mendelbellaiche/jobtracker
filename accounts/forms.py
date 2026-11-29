@@ -1,0 +1,31 @@
+from django import forms
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+
+from .models import User
+
+
+class BootstrapFormMixin:
+    """Ajoute la classe CSS Bootstrap 'form-control' à tous les champs."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
+
+
+class SignUpForm(BootstrapFormMixin, UserCreationForm):
+    email = forms.EmailField(label="Adresse e-mail")
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username", "email", "first_name", "last_name")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Un compte existe déjà avec cette adresse e-mail.")
+        return email
+
+
+class LoginForm(BootstrapFormMixin, AuthenticationForm):
+    pass
