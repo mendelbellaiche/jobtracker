@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Importer une offre — JobTracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-2">Importer une offre depuis un lien</h1>
+                <p class="text-muted">
+                    Colle l'adresse d'une annonce (HelloWork, Welcome to the Jungle, site carrière d'une entreprise…).
+                    Le formulaire sera prérempli : tu pourras tout vérifier avant d'enregistrer.
+                </p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include "partials/form_fields.html" %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Lire l'annonce</button>
+                        <a href="{% url 'candidatures:create' %}" class="btn btn-outline-secondary">Saisir à la main</a>
+                    </div>
+                </form>
+                <p class="small text-muted mt-3 mb-0">
+                    Certains sites (Indeed, LinkedIn) bloquent la lecture automatique : utilise alors la saisie manuelle.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

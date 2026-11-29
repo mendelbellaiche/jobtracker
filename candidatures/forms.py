@@ -62,3 +62,10 @@ class CandidatureForm(BootstrapFormMixin, forms.ModelForm):
         candidature.technologies.set(technologies)
 
         return candidature
+
+class ImportOffreForm(BootstrapFormMixin, forms.Form):
+    url = forms.URLField(
+        label="Lien de l'annonce",
+        max_length=500,
+        widget=forms.URLInput(attrs={"placeholder": "https://www.hellowork.com/fr-fr/emplois/..."}),
+    )

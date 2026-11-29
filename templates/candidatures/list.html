@@ -3,10 +3,12 @@
 {% block title %}Mes candidatures — JobTracker{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Mes candidatures</h1>
+<div class="d-flex gap-2">
+    <a href="{% url 'candidatures:importer' %}" class="btn btn-outline-primary">Importer depuis un lien</a>
     <a href="{% url 'candidatures:create' %}" class="btn btn-primary">+ Nouvelle candidature</a>
 </div>
+
+<br />
 
 {# Recherche et filtre par source #}
 <form method="get" class="row g-2 mb-3">

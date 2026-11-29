@@ -5,7 +5,7 @@
 {% block content %}
 <h1 class="h3 mb-3">{{ titre }}</h1>
 
-<form method="post" novalidate class="bg-white shadow-sm rounded p-4">
+<form method="post" novalidate class="bg-white shadow-sm rounded p-4" {% if form_action %}action="{{ form_action }}"{% endif %}>
     {% csrf_token %}
 
     {% if form.non_field_errors %}

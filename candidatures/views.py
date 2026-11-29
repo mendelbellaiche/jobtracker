@@ -3,11 +3,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .forms import CandidatureForm
+from .forms import CandidatureForm, ImportOffreForm
 from .models import Candidature
+from .services.import_offre import ImportOffreError, importer_depuis_url, nettoyer_url
+from .technos import detecter_technos
 
 
 def _get_candidature(request, pk):
@@ -140,3 +143,45 @@ def candidature_changer_statut(request, pk):
 
     messages.success(request, f"Statut passé à « {candidature.get_statut_display()} ».")
     return redirect(candidature)
+
+@login_required
+def candidature_importer(request):
+    """Lit une annonce depuis son URL et affiche le formulaire de création prérempli."""
+    if request.method == "POST":
+        form = ImportOffreForm(request.POST)
+        if form.is_valid():
+            url = nettoyer_url(form.cleaned_data["url"])
+
+            existante = request.user.candidatures.filter(url_offre=url).first()
+            if existante:
+                messages.info(request, "Tu suis déjà cette offre.")
+                return redirect(existante)
+
+            try:
+                donnees, complet = importer_depuis_url(url)
+            except ImportOffreError as exc:
+                form.add_error("url", str(exc))
+            else:
+                donnees["statut"] = Candidature.Statut.A_POSTULER
+                texte = f"{donnees.get('poste', '')} {donnees.get('description', '')}"
+                donnees["technologies_texte"] = ", ".join(detecter_technos(texte))
+
+                if complet:
+                    messages.success(request, "Offre lue avec succès : vérifie les informations puis enregistre.")
+                else:
+                    messages.warning(
+                        request,
+                        "Ce site ne fournit pas de données structurées : seuls le titre et le résumé "
+                        "ont été récupérés. Complète le reste.",
+                    )
+
+                # Formulaire NON lié, prérempli : rien n'est enregistré tant que l'utilisateur ne valide pas
+                return render(request, "candidatures/form.html", {
+                    "form": CandidatureForm(initial=donnees),
+                    "titre": "Nouvelle candidature (importée)",
+                    "form_action": reverse("candidatures:create"),
+                })
+    else:
+        form = ImportOffreForm()
+
+    return render(request, "candidatures/importer.html", {"form": form})
