@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 
 from .models import User
 
@@ -28,4 +29,11 @@ class SignUpForm(BootstrapFormMixin, UserCreationForm):
 
 
 class LoginForm(BootstrapFormMixin, AuthenticationForm):
+    pass
+
+class StyledPasswordResetForm(BootstrapFormMixin, PasswordResetForm):
+    pass
+
+
+class StyledSetPasswordForm(BootstrapFormMixin, SetPasswordForm):
     pass

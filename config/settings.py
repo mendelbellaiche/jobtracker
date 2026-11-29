@@ -149,3 +149,6 @@ DEFAULT_FROM_EMAIL = "JobTracker <noreply@jobtracker.local>"
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "candidatures:home"
 LOGOUT_REDIRECT_URL = "accounts:login"
+
+# Le lien de réinitialisation expire au bout d'1 heure (par défaut : 3 jours)
+PASSWORD_RESET_TIMEOUT = 60 * 60
