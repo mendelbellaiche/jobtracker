@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Mes candidatures — JobTracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Mes candidatures</h1>
+    <a href="{% url 'candidatures:create' %}" class="btn btn-primary">+ Nouvelle candidature</a>
+</div>
+
+{# Recherche et filtre par source #}
+<form method="get" class="row g-2 mb-3">
+    {% if statut_actif %}<input type="hidden" name="statut" value="{{ statut_actif }}">{% endif %}
+    <div class="col-md-6">
+        <input type="search" name="q" value="{{ q }}" class="form-control"
+               placeholder="Rechercher : poste, entreprise, lieu, techno…">
+    </div>
+    <div class="col-md-3">
+        <select name="source" class="form-select">
+            <option value="">Toutes les sources</option>
+            {% for value, label in sources %}
+                <option value="{{ value }}" {% if value == source_active %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-fill">Filtrer</button>
+        <a href="{% url 'candidatures:home' %}" class="btn btn-outline-secondary">Réinitialiser</a>
+    </div>
+</form>
+
+{# Onglets par statut #}
+<ul class="nav nav-pills mb-3 flex-wrap gap-1">
+    <li class="nav-item">
+        <a class="nav-link {% if not statut_actif %}active{% endif %}" href="{% querystring statut=None page=None %}">
+            Toutes <span class="badge text-bg-light">{{ total }}</span>
+        </a>
+    </li>
+    {% for value, label, nb in onglets %}
+        <li class="nav-item">
+            <a class="nav-link {% if value == statut_actif %}active{% endif %}" href="{% querystring statut=value page=None %}">
+                {{ label }} <span class="badge text-bg-light">{{ nb }}</span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>
+
+{% if page_obj.object_list %}
+    <div class="table-responsive bg-white shadow-sm rounded">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Poste</th>
+                    <th>Entreprise</th>
+                    <th>Lieu</th>
+                    <th>Technos</th>
+                    <th>Statut</th>
+                    <th>Candidature</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in page_obj %}
+                    <tr>
+                        <td><a href="{{ c.get_absolute_url }}" class="fw-semibold text-decoration-none">{{ c.poste }}</a></td>
+                        <td>{{ c.entreprise }}</td>
+                        <td>{{ c.lieu|default:"—" }}</td>
+                        <td>
+                            {% for t in c.technologies.all %}
+                                <span class="badge text-bg-secondary me-1">{{ t.nom }}</span>
+                            {% empty %}—{% endfor %}
+                        </td>
+                        <td><span class="badge text-bg-{{ c.statut_couleur }}">{{ c.get_statut_display }}</span></td>
+                        <td>{{ c.date_candidature|date:"d/m/Y"|default:"—" }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'candidatures:update' c.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav class="mt-3">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">« Précédent</a></li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Suivant »</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="text-center bg-white shadow-sm rounded p-5">
+        <p class="text-muted mb-3">Aucune candidature ne correspond.</p>
+        <a href="{% url 'candidatures:create' %}" class="btn btn-primary">Ajouter une candidature</a>
+    </div>
+{% endif %}
+{% endblock %}

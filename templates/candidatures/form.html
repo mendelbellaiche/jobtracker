@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titre }} — JobTracker{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">{{ titre }}</h1>
+
+<form method="post" novalidate class="bg-white shadow-sm rounded p-4">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <h2 class="h5 mb-3">L'offre</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">{% include "partials/field.html" with field=form.poste %}</div>
+        <div class="col-md-6">{% include "partials/field.html" with field=form.entreprise %}</div>
+        <div class="col-md-6">{% include "partials/field.html" with field=form.lieu %}</div>
+        <div class="col-md-6">{% include "partials/field.html" with field=form.url_offre %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.type_contrat %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.teletravail %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.salaire_min %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.salaire_max %}</div>
+        <div class="col-12">{% include "partials/field.html" with field=form.technologies_texte %}</div>
+        <div class="col-12">{% include "partials/field.html" with field=form.description %}</div>
+    </div>
+
+    <h2 class="h5 mb-3">Suivi</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">{% include "partials/field.html" with field=form.statut %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.source %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.date_candidature %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.date_relance %}</div>
+        <div class="col-md-6">{% include "partials/field.html" with field=form.contact_nom %}</div>
+        <div class="col-md-6">{% include "partials/field.html" with field=form.contact_email %}</div>
+        <div class="col-12">{% include "partials/field.html" with field=form.notes %}</div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        {% if candidature %}
+            <a href="{{ candidature.get_absolute_url }}" class="btn btn-outline-secondary">Annuler</a>
+        {% else %}
+            <a href="{% url 'candidatures:home' %}" class="btn btn-outline-secondary">Annuler</a>
+        {% endif %}
+    </div>
+</form>
+{% endblock %}

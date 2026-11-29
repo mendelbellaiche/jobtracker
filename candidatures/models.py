@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.urls import reverse
 
 
 class Technologie(models.Model):
@@ -133,3 +134,21 @@ class Candidature(models.Model):
         if self.salaire_max:
             return f"jusqu'à {fmt(self.salaire_max)}"
         return "Non précisé"
+
+    def get_absolute_url(self):
+        return reverse("candidatures:detail", args=[self.pk])
+
+    @property
+    def statut_couleur(self):
+        """Couleur Bootstrap du badge de statut."""
+        return {
+            self.Statut.A_POSTULER: "secondary",
+            self.Statut.POSTULE: "primary",
+            self.Statut.RELANCE: "info",
+            self.Statut.ENTRETIEN: "warning",
+            self.Statut.TEST_TECHNIQUE: "warning",
+            self.Statut.OFFRE: "success",
+            self.Statut.ACCEPTE: "success",
+            self.Statut.REFUSE: "danger",
+            self.Statut.ABANDONNE: "dark",
+        }.get(self.statut, "secondary")

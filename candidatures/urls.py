@@ -5,5 +5,10 @@ from . import views
 app_name = "candidatures"
 
 urlpatterns = [
-    path("", views.home, name="home"),
+    path("", views.candidature_list, name="home"),
+    path("candidatures/nouvelle/", views.candidature_create, name="create"),
+    path("candidatures/<int:pk>/", views.candidature_detail, name="detail"),
+    path("candidatures/<int:pk>/modifier/", views.candidature_update, name="update"),
+    path("candidatures/<int:pk>/supprimer/", views.candidature_delete, name="delete"),
+    path("candidatures/<int:pk>/statut/", views.candidature_changer_statut, name="changer_statut"),
 ]

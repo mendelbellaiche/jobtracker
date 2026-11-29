@@ -6,12 +6,19 @@ from .models import User
 
 
 class BootstrapFormMixin:
-    """Ajoute la classe CSS Bootstrap 'form-control' à tous les champs."""
+    """Ajoute les classes CSS Bootstrap adaptées à chaque type de champ."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            field.widget.attrs["class"] = "form-control"
+            widget = field.widget
+            if isinstance(widget, forms.CheckboxInput):
+                css = "form-check-input"
+            elif isinstance(widget, (forms.Select, forms.SelectMultiple)):
+                css = "form-select"
+            else:
+                css = "form-control"
+            widget.attrs["class"] = css
 
 
 class SignUpForm(BootstrapFormMixin, UserCreationForm):

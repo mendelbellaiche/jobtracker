@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Supprimer — JobTracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <h1 class="h4">Supprimer cette candidature ?</h1>
+                <p>« <strong>{{ candidature }}</strong> » sera définitivement supprimée.</p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Oui, supprimer</button>
+                    <a href="{{ candidature.get_absolute_url }}" class="btn btn-outline-secondary">Annuler</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
