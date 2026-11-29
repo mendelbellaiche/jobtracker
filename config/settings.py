@@ -126,7 +126,11 @@ USE_TZ = True
 
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.getenv("MAIL_HOST", "127.0.0.1"),
+            "port": int(os.getenv("MAIL_PORT", "1025")),
+        },
     },
 }
 
