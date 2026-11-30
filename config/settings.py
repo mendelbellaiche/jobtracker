@@ -130,9 +130,13 @@ MAILERS = {
         "OPTIONS": {
             "host": os.getenv("MAIL_HOST", "127.0.0.1"),
             "port": int(os.getenv("MAIL_PORT", "1025")),
+            "username": os.getenv("MAIL_USERNAME", ""),
+            "password": os.getenv("MAIL_PASSWORD", ""),
+            "use_tls": os.getenv("MAIL_USE_TLS", "False") == "True",
         },
     },
 }
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "JobTracker <noreply@jobtracker.local>")
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
