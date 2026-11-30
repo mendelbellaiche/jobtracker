@@ -6,9 +6,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
+from datetime import date
+from django.db.models.functions import TruncMonth
 
 from .forms import CandidatureForm, ImportOffreForm
-from .models import Candidature
+from .models import Candidature, Technologie
 from .services.import_offre import ImportOffreError, importer_depuis_url, nettoyer_url
 from .technos import detecter_technos
 
@@ -185,3 +187,102 @@ def candidature_importer(request):
         form = ImportOffreForm()
 
     return render(request, "candidatures/importer.html", {"form": form})
+
+
+# --- Tableau de bord ----------------------------------------------------------
+
+
+def _six_derniers_mois(aujourd_hui):
+    """Renvoie le 1er jour des 6 derniers mois, du plus ancien au plus récent."""
+    mois = []
+    annee, numero = aujourd_hui.year, aujourd_hui.month
+    for _ in range(6):
+        mois.append(date(annee, numero, 1))
+        numero -= 1
+        if numero == 0:
+            annee, numero = annee - 1, 12
+    return list(reversed(mois))
+
+
+@login_required
+def tableau_de_bord(request):
+    candidatures = request.user.candidatures.all()
+    aujourd_hui = timezone.localdate()
+
+    # Nombre de candidatures par statut, en une seule requête
+    compteurs = {
+        row["statut"]: row["nb"]
+        for row in candidatures.values("statut").annotate(nb=Count("id")).order_by()
+    }
+    total = sum(compteurs.values())
+
+    def somme(statuts):
+        return sum(compteurs.get(statut, 0) for statut in statuts)
+
+    envoyees = somme(Candidature.STATUTS_ENVOYES)
+    reponses = somme(Candidature.STATUTS_REPONSE)
+    entretiens = somme(Candidature.STATUTS_ENTRETIEN)
+    taux_reponse = round(100 * reponses / envoyees) if envoyees else 0
+
+    par_statut = [
+        {
+            "value": value,
+            "label": label,
+            "nb": compteurs.get(value, 0),
+            "pourcent": round(100 * compteurs.get(value, 0) / total) if total else 0,
+            "couleur": Candidature.COULEURS_STATUT[value],
+        }
+        for value, label in Candidature.Statut.choices
+    ]
+
+    # Technos les plus présentes dans MES candidatures
+    top_technos = list(
+        Technologie.objects.annotate(
+            nb=Count("candidatures", filter=Q(candidatures__user=request.user))
+        )
+        .filter(nb__gt=0)
+        .order_by("-nb", "nom")[:10]
+    )
+    max_techno = top_technos[0].nb if top_technos else 0
+
+    # Candidatures envoyées par mois (6 derniers mois)
+    mois = _six_derniers_mois(aujourd_hui)
+    nb_par_mois = {
+        row["mois"]: row["nb"]
+        for row in candidatures.filter(date_candidature__gte=mois[0])
+        .annotate(mois=TruncMonth("date_candidature"))
+        .values("mois")
+        .annotate(nb=Count("id"))
+        .order_by()
+    }
+    max_mois = max(nb_par_mois.values(), default=0)
+    evolution = [
+        {
+            "mois": m,
+            "nb": nb_par_mois.get(m, 0),
+            "pourcent": round(100 * nb_par_mois.get(m, 0) / max_mois) if max_mois else 0,
+        }
+        for m in mois
+    ]
+
+    relances = candidatures.filter(
+        statut__in=Candidature.STATUTS_EN_COURS,
+        date_relance__lte=aujourd_hui,
+    ).order_by("date_relance")
+
+    a_postuler = candidatures.filter(statut=Candidature.Statut.A_POSTULER).order_by("-created_at")[:5]
+
+    return render(request, "candidatures/dashboard.html", {
+        "total": total,
+        "envoyees": envoyees,
+        "reponses": reponses,
+        "entretiens": entretiens,
+        "taux_reponse": taux_reponse,
+        "par_statut": par_statut,
+        "top_technos": top_technos,
+        "max_techno": max_techno,
+        "evolution": evolution,
+        "relances": relances,
+        "a_postuler": a_postuler,
+        "aujourd_hui": aujourd_hui,
+    })

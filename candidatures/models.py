@@ -52,6 +52,47 @@ class Candidature(models.Model):
         HYBRIDE = "hybride", "Hybride"
         FULL_REMOTE = "full_remote", "Full remote"
 
+    # Groupes de statuts utilisés par le tableau de bord
+    STATUTS_ENVOYES = [
+        Statut.POSTULE,
+        Statut.RELANCE,
+        Statut.ENTRETIEN,
+        Statut.TEST_TECHNIQUE,
+        Statut.OFFRE,
+        Statut.ACCEPTE,
+        Statut.REFUSE,
+    ]
+
+    STATUTS_REPONSE = [
+        Statut.ENTRETIEN,
+        Statut.TEST_TECHNIQUE,
+        Statut.OFFRE,
+        Statut.ACCEPTE,
+        Statut.REFUSE,
+    ]
+
+    STATUTS_ENTRETIEN = [Statut.ENTRETIEN, Statut.TEST_TECHNIQUE, Statut.OFFRE, Statut.ACCEPTE]
+
+    STATUTS_EN_COURS = [
+        Statut.POSTULE,
+        Statut.RELANCE,
+        Statut.ENTRETIEN,
+        Statut.TEST_TECHNIQUE,
+        Statut.OFFRE,
+    ]
+
+    COULEURS_STATUT = {
+        Statut.A_POSTULER: "secondary",
+        Statut.POSTULE: "primary",
+        Statut.RELANCE: "info",
+        Statut.ENTRETIEN: "warning",
+        Statut.TEST_TECHNIQUE: "warning",
+        Statut.OFFRE: "success",
+        Statut.ACCEPTE: "success",
+        Statut.REFUSE: "danger",
+        Statut.ABANDONNE: "dark",
+    }
+
     # --- Propriétaire ---
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -141,14 +182,4 @@ class Candidature(models.Model):
     @property
     def statut_couleur(self):
         """Couleur Bootstrap du badge de statut."""
-        return {
-            self.Statut.A_POSTULER: "secondary",
-            self.Statut.POSTULE: "primary",
-            self.Statut.RELANCE: "info",
-            self.Statut.ENTRETIEN: "warning",
-            self.Statut.TEST_TECHNIQUE: "warning",
-            self.Statut.OFFRE: "success",
-            self.Statut.ACCEPTE: "success",
-            self.Statut.REFUSE: "danger",
-            self.Statut.ABANDONNE: "dark",
-        }.get(self.statut, "secondary")
+        return self.COULEURS_STATUT.get(self.statut, "secondary")

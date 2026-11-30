@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de bord — JobTracker{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Tableau de bord</h1>
+
+{# Indicateurs #}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Candidatures suivies</div>
+            <div class="display-6 fw-semibold">{{ total }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Candidatures envoyées</div>
+            <div class="display-6 fw-semibold">{{ envoyees }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Taux de réponse</div>
+            <div class="display-6 fw-semibold">{{ taux_reponse }} %</div>
+            <div class="small text-muted">{{ reponses }} réponse{{ reponses|pluralize }} sur {{ envoyees }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Entretiens obtenus</div>
+            <div class="display-6 fw-semibold">{{ entretiens }}</div>
+        </div></div>
+    </div>
+</div>
+
+{# Actions à faire #}
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Relances à faire</div>
+            <ul class="list-group list-group-flush">
+                {% for c in relances %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a href="{{ c.get_absolute_url }}" class="text-decoration-none">{{ c.poste }} — {{ c.entreprise }}</a>
+                        {% if c.date_relance < aujourd_hui %}
+                            <span class="badge text-bg-danger">en retard ({{ c.date_relance|date:"d/m" }})</span>
+                        {% else %}
+                            <span class="badge text-bg-warning">aujourd'hui</span>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">Aucune relance à faire. 👌</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Offres à postuler</div>
+            <ul class="list-group list-group-flush">
+                {% for c in a_postuler %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a href="{{ c.get_absolute_url }}" class="text-decoration-none">{{ c.poste }} — {{ c.entreprise }}</a>
+                        <span class="small text-muted">ajoutée le {{ c.created_at|date:"d/m" }}</span>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">Aucune offre en attente.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+{# Graphiques #}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Par statut</div>
+            <div class="card-body">
+                {% for s in par_statut %}
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small">
+                            <a href="{% url 'candidatures:home' %}?statut={{ s.value }}" class="text-decoration-none">{{ s.label }}</a>
+                            <span>{{ s.nb }}</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-{{ s.couleur }}" style="width: {{ s.pourcent }}%"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Technos les plus demandées</div>
+            <div class="card-body">
+                {% for t in top_technos %}
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small">
+                            <span>{{ t.nom }}</span><span>{{ t.nb }}</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar" style="width: {% widthratio t.nb max_techno 100 %}%"></div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted mb-0">Pas encore de technos renseignées.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Candidatures des 6 derniers mois</div>
+            <div class="card-body">
+                {% for e in evolution %}
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small">
+                            <span>{{ e.mois|date:"F Y"|capfirst }}</span><span>{{ e.nb }}</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: {{ e.pourcent }}%"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

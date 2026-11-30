@@ -14,6 +14,8 @@
         <div class="d-flex align-items-center gap-2">
             {% if user.is_authenticated %}
                 <span class="text-light me-2">{{ user.username }}</span>
+                <a class="btn btn-outline-light btn-sm" href="{% url 'candidatures:home' %}">Mes candidatures</a>
+                <a class="btn btn-outline-light btn-sm" href="{% url 'candidatures:dashboard' %}">Tableau de bord</a>
                 {% if user.is_staff %}
                     <a class="btn btn-outline-warning btn-sm" href="{% url 'admin:index' %}">Admin</a>
                 {% endif %}
