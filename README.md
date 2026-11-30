@@ -249,4 +249,53 @@ cp .env.example .env
 | `DJANGO_DEBUG` | `True` en développement |
 | `DJANGO_ALLOWED_HOSTS` | Hôtes autorisés, séparés par des virgules |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Connexion MySQL |
-| `MAIL_HOST`,
+| `MAIL_HOST`, `MAIL_PORT` | Serveur SMTP (par défaut `127.0.0.1:1025`, soit Mailpit) |
+| `MAIL_USE_TLS` | `True` pour activer STARTTLS (Gmail) |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Identifiants SMTP (vides pour Mailpit) |
+| `DEFAULT_FROM_EMAIL` | Expéditeur des e-mails |
+
+Générer une clé secrète :
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+### Configuration des e-mails
+
+**Mailpit (développement)** : lancer `mailpit`, garder les valeurs par défaut
+de `.env.example`, puis ouvrir http://localhost:8025 pour lire les e-mails
+envoyés par l'application.
+
+**Gmail** : créer un [mot de passe d'application](https://myaccount.google.com/apppasswords)
+(la validation en deux étapes doit être activée), puis :
+
+```dotenv
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USE_TLS=True
+MAIL_USERNAME=adresse@gmail.com
+MAIL_PASSWORD=mot-de-passe-d-application
+DEFAULT_FROM_EMAIL=JobTracker <adresse@gmail.com>
+```
+
+### Lancement
+
+```bash
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+L'application est disponible sur http://127.0.0.1:8000 et l'administration
+sur http://127.0.0.1:8000/admin/.
+
+## Tests
+
+```bash
+python manage.py test
+```
+
+Les tests couvrent l'authentification, l'isolation des données entre
+utilisateurs, le tableau de bord et l'import d'offre (requêtes HTTP simulées,
+protection SSRF). Ils utilisent la base `test_jobtracker`, d'où le droit
+accordé plus haut.
