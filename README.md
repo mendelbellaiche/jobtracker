@@ -61,8 +61,162 @@ en collant simplement son lien**.
 ### Prérequis
 
 - Python 3.12 ou plus
-- MySQL 8 (`brew install mysql pkg-config` sur macOS)
+- MySQL 8 :
+  - macOS : `brew install mysql pkg-config`
+  - Debian / Ubuntu : `sudo apt install mysql-server libmysqlclient-dev pkg-config python3-dev build-essential`
+  - Fedora / RHEL : `sudo dnf install mysql-server mysql-devel pkgconf-pkg-config python3-devel gcc`
 - Pour tester les e-mails en local : [Mailpit](https://mailpit.axllent.org/) (optionnel)
+  - macOS : `brew install mailpit`
+  - Linux : `sudo sh < <(curl -sL https://raw.githubusercontent.com/axllent/mailpit/develop/install.sh)`
+
+### Déploiement dans un conteneur LXC (Ubuntu 24.04)
+
+Les commandes ci-dessous utilisent LXD (`lxc`). Le conteneur fait tourner
+Django (Gunicorn derrière Nginx sur le port 80), MySQL et Mailpit. L'hôte
+redirige ses ports vers le conteneur :
+
+| Hôte | Conteneur | Service |
+|---|---|---|
+| `8080` | `80` | JobTracker (Nginx) |
+| `8081` | `8025` | Interface web de Mailpit |
+
+**1. Créer le conteneur (sur l'hôte)**
+
+```bash
+sudo snap install lxd
+sudo lxd init --auto
+lxc launch ubuntu:24.04 jobtracker
+lxc exec jobtracker -- bash
+```
+
+**2. Mettre à jour le système et Python (dans le conteneur)**
+
+Ubuntu 24.04 fournit Python 3.12. S'il est déjà présent, la mise à jour le
+met simplement à niveau :
+
+```bash
+apt update && apt upgrade -y
+apt install -y python3 python3-venv python3-dev build-essential pkg-config git curl nginx
+python3 --version
+```
+
+**3. Installer MySQL et créer la base**
+
+```bash
+apt install -y mysql-server libmysqlclient-dev
+mysql <<'SQL'
+CREATE DATABASE jobtracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'jobtracker'@'localhost' IDENTIFIED BY 'mot-de-passe';
+GRANT ALL PRIVILEGES ON jobtracker.* TO 'jobtracker'@'localhost';
+GRANT ALL PRIVILEGES ON test_jobtracker.* TO 'jobtracker'@'localhost';
+SQL
+```
+
+**4. Installer Mailpit et le lancer comme service**
+
+```bash
+sh < <(curl -sL https://raw.githubusercontent.com/axllent/mailpit/develop/install.sh)
+
+cat > /etc/systemd/system/mailpit.service <<'EOF'
+[Unit]
+Description=Mailpit
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/mailpit --smtp 127.0.0.1:1025 --listen 0.0.0.0:8025
+Restart=always
+User=nobody
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now mailpit
+```
+
+**5. Installer le projet**
+
+```bash
+useradd --system --create-home --home-dir /opt/jobtracker --shell /usr/sbin/nologin jobtracker
+sudo -u jobtracker git clone https://github.com/mendelbellaiche/jobtracker.git /opt/jobtracker/app
+cd /opt/jobtracker/app
+sudo -u jobtracker python3 -m venv venv
+sudo -u jobtracker venv/bin/pip install -r requirements.txt gunicorn
+sudo -u jobtracker cp .env.example .env
+```
+
+Compléter `/opt/jobtracker/app/.env` : `DJANGO_DEBUG=False`,
+`DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,<ip-de-l-hôte>`, les accès MySQL, et
+`MAIL_HOST=127.0.0.1` / `MAIL_PORT=1025` pour Mailpit. Puis :
+
+```bash
+sudo -u jobtracker venv/bin/python manage.py migrate
+sudo -u jobtracker venv/bin/python manage.py collectstatic --noinput
+sudo -u jobtracker venv/bin/python manage.py createsuperuser
+```
+
+**6. Créer le service JobTracker (Gunicorn)**
+
+```bash
+cat > /etc/systemd/system/jobtracker.service <<'EOF'
+[Unit]
+Description=JobTracker (Gunicorn)
+After=network.target mysql.service
+
+[Service]
+User=jobtracker
+Group=jobtracker
+WorkingDirectory=/opt/jobtracker/app
+ExecStart=/opt/jobtracker/app/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now jobtracker
+```
+
+**7. Configurer Nginx sur le port 80**
+
+```bash
+cat > /etc/nginx/sites-available/jobtracker <<'EOF'
+server {
+    listen 80;
+    server_name _;
+
+    location /static/ {
+        alias /opt/jobtracker/app/staticfiles/;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+EOF
+
+ln -sf /etc/nginx/sites-available/jobtracker /etc/nginx/sites-enabled/jobtracker
+rm -f /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+exit
+```
+
+**8. Rediriger les ports de l'hôte vers le conteneur (sur l'hôte)**
+
+```bash
+lxc config device add jobtracker web proxy listen=tcp:0.0.0.0:8080 connect=tcp:127.0.0.1:80
+lxc config device add jobtracker mailpit proxy listen=tcp:0.0.0.0:8081 connect=tcp:127.0.0.1:8025
+```
+
+L'application est alors disponible sur http://localhost:8080 et Mailpit sur
+http://localhost:8081.
+
+Pour suivre les journaux : `lxc exec jobtracker -- journalctl -u jobtracker -f`.
 
 ### Étapes
 
